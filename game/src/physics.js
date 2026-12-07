@@ -76,10 +76,13 @@ export function goalCentre(teamAttack) {
   return { x: gx, y: PITCH.y + PITCH.height / 2 };
 }
 
-/** True when the ball has fully crossed a goal line inside the mouth. */
+/** True when the ball has fully crossed a goal line inside the mouth.
+ *  Height does not matter: this is arcade soccer, a chip over the keeper
+ *  still counts — and a ball that crosses the line must always resolve as
+ *  a goal, or it would sit in the net unreachable behind the line. */
 export function crossedGoalLine(ball) {
   const mid = PITCH.y + PITCH.height / 2;
-  if (Math.abs(ball.y - mid) > PITCH.goalHalf || ball.z > 26) return 0;
+  if (Math.abs(ball.y - mid) > PITCH.goalHalf) return 0;
   if (ball.x < PITCH.x - 4) return -1; // into the left goal
   if (ball.x > PITCH.x + PITCH.width + 4) return 1; // into the right goal
   return 0;

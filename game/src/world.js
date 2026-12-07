@@ -154,7 +154,7 @@ function doShoot(world, shooter, power, aimX, aimY) {
   world.ball.vx = (dx / d) * speed;
   world.ball.vy = (dy / d) * speed;
   world.ball.vz = SHOT.rise * power;
-  world.ball.freeTimer = 0.3;
+  world.ball.freeTimer = 0.12; // claimable almost at once: a keeper can save it
   world.ball.lastTouch = shooter;
   shooter.shotTimer = SHOT.cooldown;
   world.stats.shots++;
@@ -278,6 +278,11 @@ export function stepWorld(world, input, dt) {
     if (p === world.controlled) continue;
     if (p.stumble > 0) { stepPlayerBody(p, dt); continue; }
     p.reaim -= dt;
+    // A keeper facing a fast loose ball re-aims at once — a shot crosses
+    // the box in a third of a second, and a stale target concedes it.
+    if (p.role === 0 && ball.owner === null && Math.abs(ball.vx) > 400) {
+      p.reaim = Math.min(p.reaim, 0.05);
+    }
     if (p.reaim <= 0) {
       p.reaim = AI.jitter;
       const decision = decidePlayer(p, world, world.random);
@@ -348,17 +353,27 @@ export function stepWorld(world, input, dt) {
       return world.events;
     }
     // Pickups: the nearest player inside the radius takes a free ball.
-    if (ball.freeTimer <= 0 && ball.z === 0) {
+    // A keeper reaches further and higher — a rising shot is saved, not
+    // watched into the net — and a fast ball claimed by a keeper is a save.
+    if (ball.freeTimer <= 0) {
       let best = null;
       let bestD = Infinity;
       for (const p of world.players) {
         if (p.stumble > 0) continue;
         const d = dist(p.x, p.y, ball.x, ball.y);
-        if (d < BALL.pickupRadius && d < bestD) { bestD = d; best = p; }
+        const reach = p.role === 0 ? 46 : BALL.pickupRadius;
+        const zOk = p.role === 0 ? ball.z < 70 : ball.z === 0;
+        if (d < reach && zOk && d < bestD) { bestD = d; best = p; }
       }
       if (best) {
+        const wasShot = Math.hypot(ball.vx, ball.vy) > 420;
         ball.owner = best;
-        ball.vx = 0; ball.vy = 0;
+        ball.vx = 0; ball.vy = 0; ball.vz = 0; ball.z = 0;
+        if (best.role === 0 && wasShot) {
+          world.stats.saves++;
+          world.events.push(EVENT_SAVE);
+          world.log.push(`save ${best.team}`);
+        }
         if (best.team === 'home' && best !== world.controlled && best.role !== 0) {
           world.controlled = best;
         }

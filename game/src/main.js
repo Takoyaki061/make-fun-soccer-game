@@ -9,7 +9,7 @@
 // match into #testlog when the whistle blows, for headless play-testing.
 import { MATCH_SECONDS, STEP } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, stepWorld, EVENT_FULLTIME, EVENT_GOAL_AWAY, EVENT_GOAL_HOME, EVENT_KICK, EVENT_SHOT, EVENT_TACKLE, PHASE_FULLTIME } from './world.js';
+import { createWorld, stepWorld, EVENT_FULLTIME, EVENT_GOAL_AWAY, EVENT_GOAL_HOME, EVENT_KICK, EVENT_SAVE, EVENT_SHOT, EVENT_TACKLE, PHASE_FULLTIME } from './world.js';
 import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
@@ -59,6 +59,9 @@ function reactToEvents(events) {
       audio.kick(0.25);
     } else if (event === EVENT_TACKLE) {
       audio.kick(0.4);
+    } else if (event === EVENT_SAVE) {
+      audio.cheer(0.6);
+      announce('What a save by the keeper!');
     } else if (event === EVENT_FULLTIME) {
       audio.whistle(3);
       audio.cheer(1);
